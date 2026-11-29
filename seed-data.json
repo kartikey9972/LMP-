@@ -1,0 +1,222 @@
+{
+  "users": [
+    {
+      "id": "usr_student_1",
+      "name": "Alex Rivera",
+      "email": "alex@example.com",
+      "role": "STUDENT",
+      "status": "ACTIVE",
+      "avatar": "👨‍🎓",
+      "lastActive": "Just now"
+    },
+    {
+      "id": "usr_student_2",
+      "name": "Jordan Lee",
+      "email": "jordan@example.com",
+      "role": "STUDENT",
+      "status": "ACTIVE",
+      "avatar": "🧑‍💻",
+      "lastActive": "6 days ago",
+      "isAtRisk": true,
+      "riskReason": "Score 45% (below 60% threshold) and inactive for 6 days"
+    },
+    {
+      "id": "usr_teacher_1",
+      "name": "Prof. Sarah Jenkins",
+      "email": "sarah.jenkins@univ.edu",
+      "role": "TEACHER",
+      "status": "ACTIVE",
+      "avatar": "👩‍🏫",
+      "lastActive": "Today"
+    },
+    {
+      "id": "usr_admin_1",
+      "name": "Admin Marcus Vance",
+      "email": "admin@lmsplatform.io",
+      "role": "ADMIN",
+      "status": "ACTIVE",
+      "avatar": "🛡️",
+      "lastActive": "Today"
+    }
+  ],
+  "courses": [
+    {
+      "id": "crs_fullstack_101",
+      "title": "Full-Stack Web Engineering Mastery",
+      "slug": "full-stack-web-engineering",
+      "description": "Learn modern frontend, backend, PostgreSQL database modeling, and cloud deployment from zero to production.",
+      "category": "Software Engineering",
+      "instructor": "Prof. Sarah Jenkins",
+      "instructorId": "usr_teacher_1",
+      "thumbnail": "💻",
+      "progressPercent": 65,
+      "modules": [
+        {
+          "id": "mod_1",
+          "title": "Module 1: Architecture & Data Modeling",
+          "order": 1,
+          "lessons": [
+            {
+              "id": "les_1_1",
+              "title": "Introduction to Modern System Architecture",
+              "type": "VIDEO",
+              "duration": "12 mins",
+              "completed": true,
+              "content": {
+                "videoTitle": "Understanding Microservices vs Monoliths & Relational DBs",
+                "videoDurationSec": 720,
+                "resumeSec": 720,
+                "notes": "Key Takeaway: Relational consistency ensures courses, modules, submissions, and grades remain strictly bound together without orphaned records."
+              }
+            },
+            {
+              "id": "les_1_2",
+              "title": "Relational Data Modeling with PostgreSQL (PDF Guide)",
+              "type": "PDF",
+              "duration": "15 mins",
+              "completed": true,
+              "content": {
+                "docTitle": "PostgreSQL Schema Design & Indexing Best Practices",
+                "totalPages": 6,
+                "readPages": 6,
+                "summary": "Covers primary keys, foreign key constraints (CASCADE), and query indexing strategies for high-concurrency LMS platforms."
+              }
+            },
+            {
+              "id": "les_1_3",
+              "title": "Checkpoint Quiz: Database Architecture",
+              "type": "QUIZ",
+              "duration": "10 mins",
+              "completed": true,
+              "content": {
+                "quizTitle": "Database Modeling & Foreign Keys Assessment",
+                "passingScore": 70,
+                "maxAttempts": 3,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "prompt": "Which SQL constraint ensures related lessons are deleted when a parent course is removed?",
+                    "options": [
+                      { "id": "opt1_a", "text": "ON DELETE RESTRICT" },
+                      { "id": "opt1_b", "text": "ON DELETE CASCADE", "isCorrect": true },
+                      { "id": "opt1_c", "text": "ON DELETE SET NULL" },
+                      { "id": "opt1_d", "text": "NO ACTION" }
+                    ]
+                  },
+                  {
+                    "id": "q2",
+                    "prompt": "Why should an LMS avoid rendering raw PDFs inside a basic <iframe> tag?",
+                    "options": [
+                      { "id": "opt2_a", "text": "It consumes too much bandwidth" },
+                      { "id": "opt2_b", "text": "It fails on mobile and cannot track reading progress", "isCorrect": true },
+                      { "id": "opt2_c", "text": "Browsers do not support PDFs" },
+                      { "id": "opt2_d", "text": "It requires Flash player" }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "mod_2",
+          "title": "Module 2: Building Core Features & APIs",
+          "order": 2,
+          "lessons": [
+            {
+              "id": "les_2_1",
+              "title": "Building Student & Teacher Role-Based Dashboards",
+              "type": "VIDEO",
+              "duration": "18 mins",
+              "completed": true,
+              "content": {
+                "videoTitle": "Next.js Route Protection and Role Middleware",
+                "videoDurationSec": 1080,
+                "resumeSec": 1080,
+                "notes": "Never rely solely on client-side routing guards. Always enforce server-side session checks in Server Actions and API endpoints."
+              }
+            },
+            {
+              "id": "les_2_2",
+              "title": "Assignment: Implement User Role Guard (PDF Upload)",
+              "type": "ASSIGNMENT",
+              "duration": "45 mins",
+              "completed": false,
+              "content": {
+                "title": "Assignment 1: Build & Submit Role-Based Middleware",
+                "dueDate": "Tomorrow, 11:59 PM",
+                "maxScore": 100,
+                "instructions": "Write a TypeScript middleware function that inspects the JWT token, verifies if user.role === 'TEACHER', and returns HTTP 403 Forbidden otherwise. Submit your solution as a PDF or code file.",
+                "submissionStatus": "PENDING"
+              }
+            },
+            {
+              "id": "les_2_3",
+              "title": "Module 2 Final Comprehensive Quiz",
+              "type": "QUIZ",
+              "duration": "15 mins",
+              "completed": false,
+              "content": {
+                "quizTitle": "Backend API & Security Assessment",
+                "passingScore": 75,
+                "questions": [
+                  {
+                    "id": "q2_1",
+                    "prompt": "What are the three operational golden rules of a great LMS?",
+                    "options": [
+                      { "id": "opt21_a", "text": "Students know what to learn next, teachers know who needs help, admins know platform pulse", "isCorrect": true },
+                      { "id": "opt21_b", "text": "High video resolution, dark mode, social media sharing" },
+                      { "id": "opt21_c", "text": "Lowest cloud costs, automated emails, gamification" },
+                      { "id": "opt21_d", "text": "Automated grading, blockchain credentials, AI chatbots" }
+                    ]
+                  },
+                  {
+                    "id": "q2_2",
+                    "prompt": "What criteria should automatically flag an 'At-Risk' student for the teacher?",
+                    "options": [
+                      { "id": "opt22_a", "text": "Score below 60% or inactive for over 5 days", "isCorrect": true },
+                      { "id": "opt22_b", "text": "Logging in past midnight" },
+                      { "id": "opt22_c", "text": "Using a mobile phone" },
+                      { "id": "opt22_d", "text": "Watching videos at 2x speed" }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "gradingQueue": [
+    {
+      "id": "sub_101",
+      "studentName": "Jordan Lee",
+      "studentEmail": "jordan@example.com",
+      "assignmentTitle": "Assignment 1: Build & Submit Role-Based Middleware",
+      "submittedAt": "2 days ago",
+      "status": "NEEDS_GRADING",
+      "score": null,
+      "feedback": null,
+      "fileUrl": "submissions/jordan_middleware.pdf"
+    },
+    {
+      "id": "sub_102",
+      "studentName": "Alex Rivera",
+      "studentEmail": "alex@example.com",
+      "assignmentTitle": "Assignment 1: Build & Submit Role-Based Middleware",
+      "submittedAt": "Yesterday",
+      "status": "GRADED",
+      "score": 92,
+      "feedback": "Excellent clean TypeScript implementation! Good job using strict typing.",
+      "fileUrl": "submissions/alex_middleware.pdf"
+    }
+  ],
+  "platformStats": {
+    "totalLearners": 1420,
+    "activeToday": 384,
+    "courseCompletionRate": "78.4%",
+    "avgQuizScore": "82.1%",
+    "pendingGradingCount": 14
+  }
+}

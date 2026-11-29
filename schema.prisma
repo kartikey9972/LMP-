@@ -1,0 +1,302 @@
+// Prisma Schema for Production LMS Portal
+// Database: PostgreSQL
+// Run: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -------------------------------------------------------------
+// 1. USER & ACCESS CONTROL (RBAC)
+// -------------------------------------------------------------
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+  GUARDIAN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  INVITED
+}
+
+model User {
+  id            String       @id @default(uuid())
+  email         String       @unique
+  passwordHash  String
+  name          String
+  avatarUrl     String?
+  role          Role         @default(STUDENT)
+  status        UserStatus   @default(ACTIVE)
+  lastActiveAt  DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  // Relations
+  coursesTaught Course[]     @relation("TeacherCourses")
+  enrollments   Enrollment[]
+  progress      LessonProgress[]
+  submissions   Submission[]
+  quizAttempts  QuizAttempt[]
+  certificates  Certificate[]
+  auditLogs     AuditLog[]
+
+  @@index([role, status])
+}
+
+// -------------------------------------------------------------
+// 2. COURSE HIERARCHY
+// Course -> Module -> Lesson
+// -------------------------------------------------------------
+
+enum LessonType {
+  VIDEO
+  PDF
+  DOCUMENT
+  QUIZ
+  ASSIGNMENT
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  courses     Course[]
+}
+
+model Course {
+  id            String       @id @default(uuid())
+  title         String
+  slug          String       @unique
+  description   String
+  thumbnailUrl  String?
+  categoryId    String?
+  category      Category?    @relation(fields: [categoryId], references: [id])
+  instructorId  String
+  instructor    User         @relation("TeacherCourses", fields: [instructorId], references: [id])
+  published     Boolean      @default(false)
+  priceCents    Int          @default(0) // 0 = Free
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  // Hierarchy
+  modules       Module[]
+  enrollments   Enrollment[]
+  certificates  Certificate[]
+
+  @@index([instructorId, published])
+}
+
+model Module {
+  id          String   @id @default(uuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  orderIndex  Int
+  createdAt   DateTime @default(now())
+
+  lessons     Lesson[]
+
+  @@index([courseId, orderIndex])
+}
+
+model Lesson {
+  id              String         @id @default(uuid())
+  moduleId        String
+  module          Module         @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           String
+  type            LessonType     @default(VIDEO)
+  contentUrl      String?        // Video URL or PDF URL in S3/R2
+  contentText     String?        // Markdown / rich text notes
+  durationMinutes Int            @default(0)
+  orderIndex      Int
+  isMandatory     Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+
+  // Relations
+  progress        LessonProgress[]
+  assignment      Assignment?
+  quiz            Quiz?
+
+  @@index([moduleId, orderIndex])
+}
+
+// -------------------------------------------------------------
+// 3. STUDENT ENROLLMENT & PROGRESS TRACKING
+// Answers: "What do I learn next?"
+// -------------------------------------------------------------
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Enrollment {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progressPercent Float     @default(0.0) // 0.0 to 100.0
+  completedAt     DateTime?
+  enrolledAt      DateTime  @default(now())
+  lastAccessedAt  DateTime  @default(now())
+
+  @@unique([userId, courseId])
+  @@index([userId, courseId])
+}
+
+model LessonProgress {
+  id                 String         @id @default(uuid())
+  userId             String
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId           String
+  lesson             Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status             ProgressStatus @default(NOT_STARTED)
+  lastPositionSeconds Int           @default(0) // For video playhead resume
+  pagesRead          Int            @default(0) // For PDF scroll tracking
+  totalPages         Int            @default(0)
+  completedAt        DateTime?
+  updatedAt          DateTime       @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+}
+
+// -------------------------------------------------------------
+// 4. ASSIGNMENTS & SUBMISSIONS
+// -------------------------------------------------------------
+
+enum SubmissionStatus {
+  SUBMITTED
+  GRADED
+  RESUBMISSION_REQUESTED
+}
+
+model Assignment {
+  id          String       @id @default(uuid())
+  lessonId    String       @unique
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title       String
+  instructions String
+  maxScore    Int          @default(100)
+  dueDate     DateTime
+  allowLate   Boolean      @default(true)
+
+  submissions Submission[]
+}
+
+model Submission {
+  id           String           @id @default(uuid())
+  assignmentId String
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fileUrl      String           // Uploaded PDF/Zip in S3
+  status       SubmissionStatus @default(SUBMITTED)
+  score        Float?           // e.g. 88.5 / 100
+  feedback     String?          // Teacher remarks
+  submittedAt  DateTime         @default(now())
+  gradedAt     DateTime?
+
+  @@index([assignmentId, studentId])
+}
+
+// -------------------------------------------------------------
+// 5. QUIZZES & AUTO-GRADING
+// -------------------------------------------------------------
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+}
+
+model Quiz {
+  id               String        @id @default(uuid())
+  lessonId         String        @unique
+  lesson           Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title            String
+  timeLimitMinutes Int           @default(15)
+  passingScore     Int           @default(70) // Percentage (e.g. 70%)
+  maxAttempts      Int           @default(3)
+
+  questions        Question[]
+  attempts         QuizAttempt[]
+}
+
+model Question {
+  id            String       @id @default(uuid())
+  quizId        String
+  quiz          Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  prompt        String
+  type          QuestionType @default(MULTIPLE_CHOICE)
+  orderIndex    Int
+  points        Int          @default(10)
+  options       Option[]
+
+  @@index([quizId, orderIndex])
+}
+
+model Option {
+  id         String   @id @default(uuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  isCorrect  Boolean  @default(false)
+}
+
+model QuizAttempt {
+  id          String   @id @default(uuid())
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score       Float    // Achieved percentage
+  passed      Boolean
+  answers     Json     // Selected option IDs { [questionId]: optionId }
+  startedAt   DateTime @default(now())
+  submittedAt DateTime @default(now())
+
+  @@index([quizId, userId])
+}
+
+// -------------------------------------------------------------
+// 6. CERTIFICATION & AUDITING
+// -------------------------------------------------------------
+
+model Certificate {
+  id                String   @id @default(uuid())
+  certificateNumber String   @unique // e.g. LMS-2026-98124
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId          String
+  course            Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  pdfUrl            String?
+  issuedAt          DateTime @default(now())
+
+  @@unique([userId, courseId])
+  @@index([certificateNumber])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String   // e.g. "USER_ROLE_CHANGED", "COURSE_PUBLISHED", "GRADE_SUBMITTED"
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([action, createdAt])
+}
